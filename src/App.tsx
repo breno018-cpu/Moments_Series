@@ -26,6 +26,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 import { useMetaPixelInit } from "./hooks/useMetaPixel";
 import { useMaintenance } from "./hooks/useMaintenance";
 import { MaintenanceScreen } from "./components/MaintenanceScreen";
+import { UpdatingScreen } from "./components/UpdatingScreen";
 import { WorldCupEffects } from "./components/WorldCupEffects";
 import ScrollToTop from "./components/ScrollToTop";
 import { WhatsAppBubble } from "./components/WhatsAppBubble";
@@ -218,10 +219,26 @@ const AppContent = () => (
   </QueryClientProvider>
 );
 
-const App = () => (
-  <ErrorBoundary>
-    <AppContent />
-  </ErrorBoundary>
-);
+// Trava de atualização pública: apenas localhost/127.0.0.1 visualiza o site completo.
+// Para liberar o site ao público novamente, basta mudar para false.
+const PUBLIC_UPDATING_LOCK = true;
+
+function isLocalhostEnvironment(): boolean {
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname.toLowerCase();
+  return host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.endsWith(".local");
+}
+
+const App = () => {
+  if (PUBLIC_UPDATING_LOCK && !isLocalhostEnvironment()) {
+    return <UpdatingScreen />;
+  }
+
+  return (
+    <ErrorBoundary>
+      <AppContent />
+    </ErrorBoundary>
+  );
+};
 
 export default App;
