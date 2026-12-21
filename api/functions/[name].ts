@@ -106,9 +106,9 @@ export default async function handler(req: any, res: any) {
 
   const fnName = String(req.query?.name || '');
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-  const pool = getPool();
 
   try {
+    const pool = getPool();
     // 1. CREATE PIX PAYMENT
     if (fnName === 'create-pix-payment') {
       const {
