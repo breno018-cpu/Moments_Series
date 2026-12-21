@@ -27,6 +27,8 @@ import { useMetaPixelInit } from "./hooks/useMetaPixel";
 import { useMaintenance } from "./hooks/useMaintenance";
 import { MaintenanceScreen } from "./components/MaintenanceScreen";
 import { UpdatingScreen } from "./components/UpdatingScreen";
+import { SystemHealthBanner } from "./components/SystemHealthBanner";
+import { useSystemHealth } from "./hooks/useSystemHealth";
 import { WorldCupEffects } from "./components/WorldCupEffects";
 import ScrollToTop from "./components/ScrollToTop";
 import { WhatsAppBubble } from "./components/WhatsAppBubble";
@@ -172,6 +174,95 @@ const ClientFloatingWidgets = () => {
   );
 };
 
+function isLocalhostEnvironment(): boolean {
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname.toLowerCase();
+  return host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.endsWith(".local");
+}
+
+const SystemHealthGate = ({ children }: { children: React.ReactNode }) => {
+  const location = useLocation();
+  const isLocal = isLocalhostEnvironment();
+  const isBackstage = location.pathname.startsWith("/admin") || location.pathname === "/auth";
+  const { data: health, isLoading, isError } = useSystemHealth();
+
+  // No localhost: sempre liberado para testes, exibindo aviso compacto na loja quando faltar alguma API
+  if (isLocal) {
+    return (
+      <>
+        {!isBackstage && <SystemHealthBanner compact />}
+        {children}
+      </>
+    );
+  }
+
+  // Em produção: rotas /admin e /auth continuam acessíveis para o administrador acompanhar o autodiagnóstico
+  if (isBackstage) {
+    return <>{children}</>;
+  }
+
+  // Aguarda primeira verificação rápida (~100ms) antes de exibir a loja pública
+  if (isLoading) {
+    return <div className="min-h-screen w-full bg-[#07080c]" />;
+  }
+
+  // AUTO-PAUSA: se qualquer API crítica (Banco, Storage, PIX ou E-mail) falhar ou não estiver configurada,
+  // o site se auto-pausa automaticamente para visitantes públicos.
+  if (isError || !health || health.autoPaused || !health.healthy) {
+    return <UpdatingScreen />;
+  }
+
+  return <>{children}</>;
+};
+
+const AppShell = () => {
+  const location = useLocation();
+  const isLocal = isLocalhostEnvironment();
+  const isBackstage = location.pathname.startsWith("/admin") || location.pathname === "/auth";
+  const { data: health } = useSystemHealth();
+  const isPublicAutoPaused = !isLocal && !isBackstage && (!health || health.autoPaused || !health.healthy);
+
+  return (
+    <SystemHealthGate>
+      {!isPublicAutoPaused && <ClientFloatingWidgets />}
+      <ScrollToTop />
+      <PixelTracker />
+      <AuthListener />
+      <MaintenanceGate>
+        <Suspense fallback={<RouteTransitionFallback />}>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/animes" element={<Animes />} />
+            <Route path="/series/:id" element={<SeriesDetail />} />
+            <Route path="/anime/:id" element={<SeriesDetail />} />
+            <Route path="/checkout/:id" element={<Checkout />} />
+            <Route path="/checkout/cart" element={<CartCheckout />} />
+            <Route path="/cart-checkout" element={<CartCheckout />} />
+            <Route path="/pix-payment/:orderId" element={<PixPayment />} />
+            <Route path="/pix-payment-error" element={<PixPaymentError />} />
+            <Route path="/purchase-success" element={<PurchaseSuccess />} />
+            <Route path="/access" element={<AccessSeries />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/admin" element={<Admin />} />
+            <Route path="/admin/catalog" element={<Navigate to="/admin?tab=catalog" replace />} />
+            <Route path="/admin/catalogo" element={<Navigate to="/admin?tab=catalog" replace />} />
+            <Route path="/admin/series" element={<Navigate to="/admin?tab=catalog" replace />} />
+            <Route path="/admin/coupons" element={<AdminCoupons />} />
+            <Route path="/admin/sales" element={<AdminSales />} />
+            <Route path="/termos" element={<Termos />} />
+            <Route path="/privacidade" element={<Privacidade />} />
+            <Route path="/faq" element={<FAQ />} />
+            <Route path="/favoritos" element={<Favoritos />} />
+            <Route path="/m/:token/:state" element={<MaintenanceToggle />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+      </MaintenanceGate>
+      {!isPublicAutoPaused && <MobileBottomNav />}
+    </SystemHealthGate>
+  );
+};
+
 const AppContent = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -179,66 +270,16 @@ const AppContent = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <ClientFloatingWidgets />
-        <ScrollToTop />
-        <PixelTracker />
-        <AuthListener />
-        <MaintenanceGate>
-          <Suspense fallback={<RouteTransitionFallback />}>
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/animes" element={<Animes />} />
-              <Route path="/series/:id" element={<SeriesDetail />} />
-              <Route path="/anime/:id" element={<SeriesDetail />} />
-              <Route path="/checkout/:id" element={<Checkout />} />
-              <Route path="/checkout/cart" element={<CartCheckout />} />
-              <Route path="/cart-checkout" element={<CartCheckout />} />
-              <Route path="/pix-payment/:orderId" element={<PixPayment />} />
-              <Route path="/pix-payment-error" element={<PixPaymentError />} />
-              <Route path="/purchase-success" element={<PurchaseSuccess />} />
-              <Route path="/access" element={<AccessSeries />} />
-              <Route path="/auth" element={<Auth />} />
-              <Route path="/admin" element={<Admin />} />
-              <Route path="/admin/catalog" element={<Navigate to="/admin?tab=catalog" replace />} />
-              <Route path="/admin/catalogo" element={<Navigate to="/admin?tab=catalog" replace />} />
-              <Route path="/admin/series" element={<Navigate to="/admin?tab=catalog" replace />} />
-              <Route path="/admin/coupons" element={<AdminCoupons />} />
-              <Route path="/admin/sales" element={<AdminSales />} />
-              <Route path="/termos" element={<Termos />} />
-              <Route path="/privacidade" element={<Privacidade />} />
-              <Route path="/faq" element={<FAQ />} />
-              <Route path="/favoritos" element={<Favoritos />} />
-              <Route path="/m/:token/:state" element={<MaintenanceToggle />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </Suspense>
-        </MaintenanceGate>
-        <MobileBottomNav />
+        <AppShell />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
 );
 
-// Trava de atualização pública: apenas localhost/127.0.0.1 visualiza o site completo.
-// Para liberar o site ao público novamente, basta mudar para false.
-const PUBLIC_UPDATING_LOCK = true;
-
-function isLocalhostEnvironment(): boolean {
-  if (typeof window === "undefined") return false;
-  const host = window.location.hostname.toLowerCase();
-  return host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.endsWith(".local");
-}
-
-const App = () => {
-  if (PUBLIC_UPDATING_LOCK && !isLocalhostEnvironment()) {
-    return <UpdatingScreen />;
-  }
-
-  return (
-    <ErrorBoundary>
-      <AppContent />
-    </ErrorBoundary>
-  );
-};
+const App = () => (
+  <ErrorBoundary>
+    <AppContent />
+  </ErrorBoundary>
+);
 
 export default App;

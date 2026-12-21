@@ -36,6 +36,7 @@ import { AdminWhatsAppMessageSettings } from '@/components/AdminWhatsAppMessageS
 import AdminSales from '@/pages/AdminSales';
 import AdminCoupons from '@/pages/AdminCoupons';
 import { AdminCatalogSkeleton } from '@/components/AdminCatalogSkeleton';
+import { SystemHealthBanner } from '@/components/SystemHealthBanner';
 
 export default function Admin() {
   const navigate = useNavigate();
@@ -330,6 +331,8 @@ export default function Admin() {
       <AdminHeader onNavigateTransition={handleTransitionNavigate} />
 
       <main className="app-container py-4 sm:py-6 pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))] mt-1 relative z-10 max-w-7xl">
+        {/* Autodiagnóstico em tempo real de Banco, Storage, PIX e E-mail */}
+        <SystemHealthBanner />
         
         {/* Cabeçalho Limpo e Compacto */}
         <div className="relative rounded-2xl border border-zinc-200/90 bg-white p-5 sm:p-6 mb-6 shadow-xs">

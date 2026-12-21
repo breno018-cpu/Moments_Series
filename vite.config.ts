@@ -25,6 +25,7 @@ function localVercelApiPlugin(): Plugin {
           else if (pathname === "/api/auth") modulePath = "/api/auth.ts";
           else if (pathname === "/api/rpc") modulePath = "/api/rpc.ts";
           else if (pathname === "/api/storage") modulePath = "/api/storage.ts";
+          else if (pathname === "/api/health") modulePath = "/api/health.ts";
           else if (pathname === "/api/webhook-mercadopago") modulePath = "/api/webhook-mercadopago.ts";
           else if (pathname.startsWith("/api/functions/")) {
             modulePath = "/api/functions/[name].ts";
