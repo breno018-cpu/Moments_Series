@@ -78,6 +78,7 @@ export async function uploadToR2(
     method: 'PUT',
     headers: {
       'Content-Type': contentType,
+      'Cache-Control': 'public, max-age=31536000, immutable',
       'x-amz-date': amzDate,
       'x-amz-content-sha256': payloadHash,
       Authorization: authHeader,

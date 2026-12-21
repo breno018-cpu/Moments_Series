@@ -14,6 +14,44 @@ interface ImageUploadFieldProps {
   idPrefix?: string;
 }
 
+async function compressImageBeforeUpload(file: File, maxWidth = 560, quality = 0.8): Promise<{ blob: Blob; ext: string }> {
+  if (typeof window === 'undefined' || !file.type.startsWith('image/') || file.type === 'image/gif') {
+    return { blob: file, ext: file.name.split('.').pop() || 'jpg' };
+  }
+  try {
+    const imgUrl = URL.createObjectURL(file);
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = reject;
+      el.src = imgUrl;
+    });
+    URL.revokeObjectURL(imgUrl);
+
+    const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+    const width = Math.round(img.width * scale);
+    const height = Math.round(img.height * scale);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return { blob: file, ext: file.name.split('.').pop() || 'jpg' };
+
+    ctx.drawImage(img, 0, 0, width, height);
+    const compressed = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/jpeg', quality)
+    );
+
+    if (compressed && compressed.size < file.size) {
+      return { blob: compressed, ext: 'jpeg' };
+    }
+    return { blob: file, ext: file.name.split('.').pop() || 'jpg' };
+  } catch {
+    return { blob: file, ext: file.name.split('.').pop() || 'jpg' };
+  }
+}
+
 export function ImageUploadField({
   label = 'Capa (Upload de Imagem ou Link Direto)',
   value,
@@ -44,7 +82,7 @@ export function ImageUploadField({
     const toastId = toast.loading('Enviando imagem para o servidor seguro...');
 
     try {
-      const fileExt = file.name.split('.').pop() || 'jpg';
+      const { blob: optimizedBlob, ext: fileExt } = await compressImageBeforeUpload(file);
       const cleanFileName = file.name
         .replace(/[^a-zA-Z0-9]/g, '_')
         .toLowerCase()
@@ -53,8 +91,8 @@ export function ImageUploadField({
 
       const { error: uploadError } = await supabase.storage
         .from(bucket)
-        .upload(fileName, file, {
-          cacheControl: '3600',
+        .upload(fileName, optimizedBlob, {
+          cacheControl: '31536000',
           upsert: true,
         });
 

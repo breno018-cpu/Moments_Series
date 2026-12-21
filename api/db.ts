@@ -55,6 +55,10 @@ const PUBLIC_INSERT_TABLES = new Set([
   'coupon_usage',
 ]);
 
+// Cache leve em memória (30s) para leituras públicas do catálogo, invalidado em qualquer escrita
+const PUBLIC_CACHEABLE_TABLES = new Set(['series', 'animes', 'categories', 'site_settings', 'coupons']);
+const readCache = new Map<string, { expiresAt: number; payload: any }>();
+
 // Tabelas que visitantes públicos podem remover (própria wishlist)
 const PUBLIC_DELETE_TABLES = new Set(['wishlist']);
 
@@ -251,6 +255,19 @@ export default async function handler(req: any, res: any) {
     const params: any[] = [];
 
     if (action === 'select') {
+      const canCache = !admin && PUBLIC_CACHEABLE_TABLES.has(table);
+      const cacheKey = canCache
+        ? JSON.stringify({ table, columns, filters, orders, limit, range, single, maybeSingle, count, head })
+        : '';
+
+      if (canCache) {
+        const hit = readCache.get(cacheKey);
+        if (hit && hit.expiresAt > Date.now()) {
+          res.setHeader('X-Cache', 'HIT');
+          return res.status(200).json(hit.payload);
+        }
+      }
+
       const where = buildWhereClause(filters, params);
       let totalCount: number | null = null;
 
@@ -258,7 +275,9 @@ export default async function handler(req: any, res: any) {
         const countRes = await pool.query(`SELECT COUNT(*)::int AS total FROM ${safeTable}${where}`, params);
         totalCount = countRes.rows[0]?.total ?? 0;
         if (head) {
-          return res.status(200).json({ data: null, count: totalCount, error: null });
+          const out = { data: null, count: totalCount, error: null };
+          if (canCache) readCache.set(cacheKey, { expiresAt: Date.now() + 30000, payload: out });
+          return res.status(200).json(out);
         }
       }
 
@@ -292,8 +311,16 @@ export default async function handler(req: any, res: any) {
         data = result.rows[0] ?? null;
       }
 
-      return res.status(200).json({ data, count: totalCount, error: null });
+      const out = { data, count: totalCount, error: null };
+      if (canCache) {
+        if (readCache.size > 100) readCache.clear();
+        readCache.set(cacheKey, { expiresAt: Date.now() + 30000, payload: out });
+      }
+      return res.status(200).json(out);
     }
+
+    // Qualquer operação de escrita limpa o cache de leitura pública
+    readCache.clear();
 
     if (action === 'insert' || action === 'upsert') {
       const rowsInput = Array.isArray(payload) ? payload : [payload];

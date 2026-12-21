@@ -3,6 +3,10 @@
 .env.*
 !.env.example
 
+# Large backups / storage archives
+*.storage.zip
+*.backup.gz
+
 # Antigravity / Pawnpro cache
 .pawnpro/
 .pawnpro

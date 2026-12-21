@@ -709,6 +709,8 @@ export default function Admin() {
                                   <img
                                     src={s.image_url}
                                     alt={s.title}
+                                    loading="lazy"
+                                    decoding="async"
                                     className="w-16 h-24 object-cover rounded-xl border border-zinc-200 shadow-xs flex-shrink-0 bg-zinc-50"
                                     onError={(e) => ((e.target as HTMLElement).style.opacity = '0.3')}
                                   />
