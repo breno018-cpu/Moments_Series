@@ -1,5 +1,5 @@
-import { verifyAdminToken, setCors } from './_lib/db';
-import { uploadToR2 } from './_lib/r2';
+import { verifyAdminToken, setCors } from './_lib/db.js';
+import { uploadToR2 } from './_lib/r2.js';
 
 export const config = {
   api: {

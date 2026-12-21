@@ -1,4 +1,4 @@
-import { getPool, signAdminToken, verifyAdminToken, verifyPassword, hashPassword, setCors } from './_lib/db';
+import { getPool, signAdminToken, verifyAdminToken, verifyPassword, hashPassword, setCors } from './_lib/db.js';
 
 const MASTER_ADMIN_PASS = 'Admin@Moments2026!';
 const MASTER_ADMIN_PIN = '2026';

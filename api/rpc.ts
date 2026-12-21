@@ -1,4 +1,4 @@
-import { getPool, verifyAdminToken, setCors } from './_lib/db';
+import { getPool, verifyAdminToken, setCors } from './_lib/db.js';
 
 export default async function handler(req: any, res: any) {
   setCors(res);

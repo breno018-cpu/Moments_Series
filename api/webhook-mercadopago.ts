@@ -1,5 +1,5 @@
-import { getPool, setCors } from './_lib/db';
-import { finalizeOrderPayment } from './functions/[name]';
+import { getPool, setCors } from './_lib/db.js';
+import { finalizeOrderPayment } from './functions/[name].js';
 
 export default async function handler(req: any, res: any) {
   setCors(res);

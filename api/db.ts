@@ -1,4 +1,4 @@
-import { getPool, verifyAdminToken, setCors } from './_lib/db';
+import { getPool, verifyAdminToken, setCors } from './_lib/db.js';
 
 const SAFE_IDENT = /^[a-z_][a-z0-9_]*$/;
 

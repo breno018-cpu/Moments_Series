@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { getPool, verifyAdminToken, setCors } from '../_lib/db';
+import { getPool, verifyAdminToken, setCors } from '../_lib/db.js';
 
 async function resolveAccessLink(pool: any, seriesId: string): Promise<{ link: string; title: string }> {
   let title = 'Conteúdo Moments Séries';
