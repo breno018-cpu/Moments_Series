@@ -16,8 +16,14 @@ export function getPool(): pg.Pool {
       connectionString,
       ssl: { rejectUnauthorized: false },
       max: 10,
-      idleTimeoutMillis: 30000,
+      idleTimeoutMillis: 20000,
       connectionTimeoutMillis: 10000,
+      keepAlive: true,
+    });
+
+    // Evita crash do processo Node quando o Neon hiberna conexões ociosas (ECONNRESET)
+    pool.on('error', (err) => {
+      console.warn('[pg Pool] Conexão ociosa encerrada pelo servidor Neon (reconectará automaticamente):', err?.message || err);
     });
   }
   return pool;
